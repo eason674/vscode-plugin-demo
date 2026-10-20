@@ -154,15 +154,17 @@ export class ModelAgent {
     let currentModel=this.modelsMap.get(this.currentModelName) || [...this.modelsMap][0][1];
 
     // 创建 Agent，只需要创建一次
+    const agentTools = [...(this._mcpClient?.getAllTools?.() ?? []), getWeather];
     this._agent = createAgent({
       // 默认模型
-      model:currentModel,
-      tools: [...this._mcpClient.getAllTools(), getWeather],
+      model: currentModel,
+      tools: agentTools,
       systemPrompt: systemPrompt,
       // 添加中间件
       middleware: this.middleWareList,
       checkpointer,
-    })
+      responseFormat: undefined as any,
+    });
     console.log("agent 创建成功！");
   }
 
