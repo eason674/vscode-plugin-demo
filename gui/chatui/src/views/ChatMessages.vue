@@ -24,7 +24,12 @@ const chatStore = useChatStore()
 const messagesList = computed(() => chatStore.messagesList)
 const messageContainerRef = ref<HTMLElement>()
 
-// 监听消息列表变化，自动滚动到底部
+/**
+ * 监听消息列表变化，自动滚动到底部
+ * - deep: 深度监听数组内部元素的变化，流式追加/更新消息内容时也能触发滚动
+ * - immediate: 组件初始化后立即执行一次，首次加载历史消息时定位到底部
+ * - nextTick: 等 Vue 完成 DOM 更新后再滚动，避免取到旧的 scrollHeight
+ */
 watch(messagesList, async () => {
   // 等待DOM更新完成
   await nextTick() 
