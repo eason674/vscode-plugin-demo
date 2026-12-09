@@ -2,23 +2,32 @@
   <a-select
     :style="{ width: '120px' }"
     placeholder="请选择模型"
-    v-model="configStore.currentModel.name"
+    v-model="selected"
     @change="handleChangeModel"
   >
-    <a-option v-for="model in configStore.modelList">{{ model.name }}</a-option>
+    <a-option v-for="model in configStore.modelList" :key="model.id" :value="model.id">
+      {{ model.label }}
+    </a-option>
   </a-select>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { sendMessage } from '@/common/vscode'
+import { webviewReqCommand } from '@/common/commandname'
 import { useConfigStore } from '@/stores/config'
+
 const configStore = useConfigStore()
+
+const selected = computed({
+  get: () => configStore.currentModelId,
+  set: (id: string) => configStore.setCurrentModel(id),
+})
+
 const handleChangeModel = (model: string) => {
   sendMessage({
-    command: 'change-model-request',
-    data: {
-      model,
-    },
+    command: webviewReqCommand.CHANGE_MODEL_REQUEST,
+    data: { model },
   })
 }
 </script>
@@ -27,7 +36,6 @@ const handleChangeModel = (model: string) => {
 .chat-input-container {
   .arco-select-view-single,
   .arco-select,
-  .arco-select-view,
   .arco-select-view-size-medium {
     background: none;
   }

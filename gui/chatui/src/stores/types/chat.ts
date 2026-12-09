@@ -1,41 +1,28 @@
 // 工具执行信息
 export interface IToolExecution {
-  // 工具名称
   toolName: string
-  // 工具输入
-  toolInput?: any
-  // 工具输出结果
-  toolResult?: any
-  // 执行状态：running-执行中, completed-已完成, error-错误
+  toolInput?: unknown
+  toolResult?: unknown
   status: 'running' | 'completed' | 'error'
-  // 执行时间戳
   timestamp: number
 }
 
-// 聊天对话消息
-export interface IMessagesList {
-  id?:number,
-  // 消息角色
+// 聊天消息：流式与非流式共用同一结构，靠 status 区分生命周期
+export interface IChatMessage {
+  id: string
   role: 'user' | 'ai'
-  //   消息内容
   content: string
-  //   如果是ai返回的，则为当前使用的模型名称
   model?: string
-  // 是否流式返回完成
-  isStreamComplete?:boolean
-  // 工具执行列表（可选）
+  status?: 'streaming' | 'done' | 'error'
+  cancelled?: boolean
   toolExecutions?: IToolExecution[]
 }
 
 // 对话所有状态
 export interface IChat {
-  // 聊天对话消息list
-  messagesList: IMessagesList[]
- 
-  // 模型对话中等待状态
+  messagesList: IChatMessage[]
   waiting: {
     status: boolean
     text: string
   }
-  
 }

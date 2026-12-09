@@ -4,6 +4,8 @@ node_modules/
 # 构建输出
 dist/
 dist-ssr/
+out/
+.vscode-test/
 *.local
 
 # 编辑器

@@ -1,50 +1,43 @@
-import vscode from 'vscode'
+import vscode from "vscode";
 import { MultiServerMCPClient } from "@langchain/mcp-adapters";
-import { StructuredToolInterface } from "@langchain/core/tools";
-export class ModelMcp {
-  private _client!: MultiServerMCPClient;
-  private allTools: StructuredToolInterface[] = [];
-  constructor() {
-    this.initMcp();
-  }
+import type { StructuredToolInterface } from "@langchain/core/tools";
 
-  public getMcpClient() {
-    if (!this._client) {
-      throw new Error(`当前 MCP 客户端不存在`);
-    }
-    return this._client;
-  }
-  public getAllTools() {
-    if (!this.allTools.length) {
-      console.log("当前无tools");
-    }
-    return this.allTools;
-  }
-  private async initMcp() {
-    let workspacePath = vscode.workspace.workspaceFolders?.[0].uri.fsPath;
-    this._client = new MultiServerMCPClient({
-      // 内置mcp-文件系统操作
+export class ModelMcp {
+  private initPromise?: Promise<void>;
+  private allTools: StructuredToolInterface[] = [];
+
+  private async initMcp(): Promise<void> {
+    const workspacePath = vscode.workspace.workspaceFolders?.[0].uri.fsPath;
+    const client = new MultiServerMCPClient({
       filesystem: {
         transport: "stdio",
         command: "npx",
-        args: ["-y", "@modelcontextprotocol/server-filesystem", workspacePath ||"."],
+        args: [
+          "-y",
+          "@modelcontextprotocol/server-filesystem",
+          workspacePath || ".",
+        ],
       },
-      // 内置mcp-fetch
       fetch: {
         command: "npx",
         args: ["-y", "@tokenizin/mcp-npx-fetch"],
-        // 添加重启设置
-        restart: {
-          enabled: true,
-          maxAttempts: 3,
-          delayMs: 3000, // 增加重试延迟
-        },
+        restart: { enabled: true, maxAttempts: 3, delayMs: 3000 },
       },
     });
-    // await this._client.initializeConnections();
-    let tools = await this._client.getTools();
-    this.allTools = tools;
-    console.log("MCP 初始化成功！");
+    this.allTools = await client.getTools();
+    console.log(`MCP 初始化成功，加载 ${this.allTools.length} 个工具`);
+  }
+
+  /** 懒加载：导入模块时不启动 npx，首次建 Agent 时才连接 */
+  public async getAllTools(): Promise<StructuredToolInterface[]> {
+    if (!this.initPromise) {
+      this.initPromise = this.initMcp().catch((error) => {
+        console.error("MCP 初始化失败，本次对话将不带 MCP 工具:", error);
+        this.allTools = [];
+      });
+    }
+    await this.initPromise;
+    return this.allTools;
   }
 }
 

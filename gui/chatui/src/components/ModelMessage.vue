@@ -1,20 +1,20 @@
 <template>
   <div class="model-message-container">
     <div class="title">模型：{{ item.model }}</div>
-    
-    <!-- 工具执行展示 -->
-    <ToolExecution 
+
+    <ToolExecution
       v-if="item.toolExecutions && item.toolExecutions.length > 0"
       :toolExecutions="item.toolExecutions"
     />
-    
+
     <div class="_text" v-html="responseHtml"></div>
-    <Toolbar @copy="handleCopy" v-show="item.isStreamComplete" />
+    <div v-if="item.cancelled" class="cancelled">已停止生成</div>
+    <Toolbar @copy="handleCopy" v-show="item.status === 'done'" />
   </div>
 </template>
 
 <script setup>
-import { computed,ref } from 'vue'
+import { computed } from 'vue'
 import Toolbar from './Toolbar.vue'
 import ToolExecution from './ToolExecution.vue'
 import { markdownHtml } from '../common/marked'
@@ -26,20 +26,16 @@ const props = defineProps({
     required: true,
   },
 })
-// 流式显示text
-let displayContent=ref('')
 
-const responseHtml = computed(() => {
-  // 如果在模型回答时，即为流式传输中，流式暂时不要格式，直接text
-  if(!props.item.isStreamComplete) {
-    displayContent.value=props.item.content
-    return props.item.content
-  }
-  return markdownHtml(displayContent.value)
-})
+// 流式途中直接显示纯文本；结束后（含非流式一次性返回）统一渲染 markdown
+const responseHtml = computed(() =>
+  props.item.status === 'done' || props.item.status === 'error'
+    ? markdownHtml(props.item.content)
+    : props.item.content,
+)
 
 const handleCopy = () => {
-  navigator.clipboard.writeText(responseHtml.value).then(() => {
+  navigator.clipboard.writeText(props.item.content).then(() => {
     Message.info('已复制')
   })
 }
@@ -48,21 +44,22 @@ const handleCopy = () => {
 <style>
 .model-message-container {
   margin: 10px 0 0 0;
-  /* padding: 0 10px; */
-  /* text-align: right; */
-  /* background: var(--vscode-activityBar-background); */
-  /* border-radius: 5px; */
+
   .title {
     font-weight: 600;
     padding: 8px 0;
-    /* border-bottom: 1px solid var(--vscode-editorWidget-border); */
   }
+
   ._text {
     padding: 5px 10px;
     background: var(--vscode-activityBar-background);
-    /* text-align: right; */
     border-radius: 5px;
-    /* padding: ; */
+  }
+
+  .cancelled {
+    margin-top: 4px;
+    font-size: 12px;
+    opacity: 0.7;
   }
 }
 </style>

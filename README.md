@@ -4,7 +4,7 @@
 
 ## 功能特性
 
-- 🤖 **多模型支持**: 集成DeepSeek-V3、GLM-4.7等主流AI模型
+- 🤖 **多模型支持**: 默认集成 DeepSeek V3 / R1；GLM 配置保留，账号开通后可启用
 - 🔄 **动态切换**: 支持运行时切换不同AI模型
 - 💬 **智能对话**: 基于LangChain框架的智能对话系统
 - 🔌 **MCP适配**: 集成Model Context Protocol，支持工具调用------目前仅内置 filesystem fetch 两个内置MCP,后续可升级为可配置MCP
@@ -29,9 +29,9 @@
 - **Vite** - 快速构建工具
 
 ### 支持的AI模型
-- **DeepSeek-V3** - 深度求索最新模型，支持128K上下文
-- **GLM-4.7** - 智谱AI最新模型，性能优异
-- **可扩展架构** - 支持添加更多兼容LangChain的模型-可根据自己的需要基于项目下models/index.ts添加自己的模型，并基于.env配置模型参数
+- **DeepSeek V3 / R1** - 默认可用，配置见根目录 `.env`
+- **GLM 4.5 Air** - 配置保留但默认停用（当前方舟账号未开通模型）；开通后在 `src/modules/index.ts` 把 `enabled` 改为 `true`
+- **可扩展架构** - 在 `src/modules/index.ts` 的 `modelDescriptors` 添加模型描述符，当前模型由 `ModelRegistry` 统一管理并持久化
 
 ## 快速开始
 
@@ -70,24 +70,20 @@ GLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
 
 1. **启动插件**: 在VS Code中安装并启用插件
 2. **打开界面**: 在侧边栏找到 "Chat" 图标并点击
-3. **选择模型**: 在聊天界面中选择DeepSeek-V3或GLM-4.7模型
+3. **选择模型**: 在聊天界面中选择 DeepSeek V3 或 DeepSeek R1；切换结果会持久化
 4. **开始对话**: 输入问题，插件将提供智能响应
 5. **流式体验**: 享受实时流式返回的对话体验
 6. **会话记忆**: 当前窗口的对话将保持K轮会话记忆
 
 ### 模型特性
 
-#### DeepSeek-V3
-- **上下文长度**: 128K tokens
-- **对话模式**: Chat模式优化
-- **特色功能**: 强大的代码理解和生成能力
-- **适用场景**: 编程辅助、技术问答、代码审查
+#### DeepSeek V3 / R1
+- 共用 `DEEPSEEK_API_KEY` 与 `DEEPSEEK_BASE_URL`
+- V3 (`deepseek-chat`) 适合日常问答，R1 (`deepseek-reasoner`) 带推理过程
+- 两者都走同一条事件流，UI 无需区分流式/非流式
 
-#### GLM-4.7
-- **上下文长度**: 128K tokens
-- **对话模式**: 通用对话优化
-- **特色功能**: 优秀的自然语言理解能力
-- **适用场景**: 文档编写、内容创作、问题解答
+#### 新增模型
+- 在 `modelDescriptors` 增加一项并配置 `.env`，未开通的模型设 `enabled: false` 即可隐藏
 
 ## 核心模块
 
@@ -164,22 +160,22 @@ SESSION_MEMORY_LENGTH=10  # K轮会话记忆-短期窗口级记忆存于内存
 #### 添加新AI模型
 要添加新的AI模型支持：
 
-1. 在 `src/modules/index.ts` 的 `models` 数组中添加新模型配置
-2. 更新 `src/modules/types.ts` 中的类型定义
-3. 在 `.env` 文件中添加对应的API配置
+1. 在 `src/modules/index.ts` 的 `modelDescriptors` 中添加模型描述符
+2. 在 `.env` 文件中添加对应的 API 配置
+3. 模型实例由 `ModelRegistry.resolve()` 懒创建，不需要手写 `ChatOpenAI`
 
 示例：
 ```typescript
 {
-  name: "new-model",
+  id: "new-model",
+  label: "New Model",
   modelName: "new-model-name",
-  model: new ChatOpenAI({
-    apiKey: process.env.NEW_MODEL_API_KEY,
-    model: "new-model-name",
-    configuration: { baseURL: process.env.NEW_MODEL_BASE_URL },
-  }),
+  apiKey: process.env.NEW_MODEL_API_KEY as string,
+  baseURL: process.env.NEW_MODEL_BASE_URL as string,
 }
 ```
+
+验收命令：`npm run check-types && npm run lint && npm --prefix gui/chatui run build && npm run verify:e2e`
 
 #### 配置MCP服务
 要添加新的MCP服务：

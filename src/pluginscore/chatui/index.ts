@@ -14,5 +14,5 @@ export const registerChatUI=(context:vscode.ExtensionContext)=>{
       },
     })
   );
-}
+};
 

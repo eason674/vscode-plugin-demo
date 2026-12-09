@@ -1,26 +1,20 @@
-import { reactive, ref } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { IConfig, IProjectConfig } from './types/config'
+import type { ConfigPayload, ModelOption } from './types/config'
 
-// 聊天store
 export const useConfigStore = defineStore('config', () => {
-  // 当前模型
-  const currentModel = reactive<IConfig['currentModel']>({
-    name: '',
-  })
+  // 当前模型以扩展侧配置为准，前端只做展示和乐观更新
+  const currentModelId = ref('')
+  const modelList = ref<ModelOption[]>([])
 
-  // 模型列表
-  const modelList = reactive<IConfig['modelList']>([])
-
-  const setConfig = (config:IProjectConfig) => {
-    const { currentModel:newCurrentModel, modelList:newModelList} = config
-    currentModel.name=newCurrentModel
-    modelList.push(...newModelList)
+  const setConfig = (config: ConfigPayload) => {
+    currentModelId.value = config.currentModelId
+    modelList.value = config.modelList
   }
 
-  return {
-    currentModel,
-    modelList,
-    setConfig
+  const setCurrentModel = (id: string) => {
+    currentModelId.value = id
   }
+
+  return { currentModelId, modelList, setConfig, setCurrentModel }
 })
