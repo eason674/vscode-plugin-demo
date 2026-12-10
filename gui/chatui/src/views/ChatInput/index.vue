@@ -14,27 +14,10 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
 import Input from './components/Input.vue'
 import ModelChange from './components/ModelChange.vue'
 import ChatIcon from './components/ChatIcon.vue'
 import Relate from './components/Relate.vue'
-import { handleEnter } from './service/input'
-
-const handleKeyDown = (event: KeyboardEvent) => {
-  switch (event.key) {
-    case 'Enter':
-      event.preventDefault()
-      handleEnter()
-      break
-  }
-}
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown)
-})
-onUnmounted(() => {
-  window.removeEventListener('keydown', handleKeyDown)
-})
 </script>
 
 <style lang="scss">
@@ -42,6 +25,8 @@ onUnmounted(() => {
   position: relative;
   width: 100%;
   height: 120px;
+  flex: 0 0 120px;
+  box-sizing: border-box;
   border: 1px solid #ccc;
   border-radius: 5px;
   margin: 0 0 10px 0;

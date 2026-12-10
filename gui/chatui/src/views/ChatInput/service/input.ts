@@ -14,6 +14,8 @@ export const handleEnter = () => {
   if (!content) return
 
   chatStore ??= useChatStore()
+  if (chatStore.waiting.status) return
+
   chatStore.addMessages({ role: 'user', content })
   chatStore.updateWaiting(true)
 

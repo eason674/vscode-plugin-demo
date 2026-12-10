@@ -50,6 +50,8 @@
     "check-types": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vscode-test",
+    "verify:webview": "npm --prefix gui/chatui test",
+    "verify:provider": "node scripts/verify-provider.mjs",
     "verify:e2e": "esbuild src/test/verify-e2e.ts --bundle --platform=node --format=cjs --outfile=dist/verify-e2e.cjs --external:vscode --log-level=warning && node dist/verify-e2e.cjs"
   },
   "devDependencies": {

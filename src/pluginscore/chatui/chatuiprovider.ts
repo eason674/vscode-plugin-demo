@@ -76,42 +76,145 @@ export class ChatUiProvider implements vscode.WebviewViewProvider {
     const messageId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const controller = new AbortController();
     this.activeRequest = { messageId, controller };
+    const isCurrentRequest = () =>
+      this.activeRequest?.messageId === messageId;
 
-    const agent = await this.initAgent();
+    let agent: ModelAgent;
+    try {
+      agent = await this.initAgent();
+    } catch (error) {
+      if (this.activeRequest?.messageId === messageId) {
+        const modelId = this.registry.getCurrentId();
+        this.postEvent({ type: "message_start", messageId, modelId });
+        this.postEvent({
+          type: "message_error",
+          messageId,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+      if (this.activeRequest?.messageId === messageId) {
+        this.activeRequest = undefined;
+      }
+      return;
+    }
+
+    // Agent 初始化期间可能已切换请求或点击取消，不能给旧请求补发 start。
+    if (this.activeRequest?.messageId !== messageId) {
+      return;
+    }
+
     const modelId = this.registry.getCurrentId();
     this.postEvent({ type: "message_start", messageId, modelId });
 
+    if (controller.signal.aborted) {
+      this.postEvent({
+        type: "message_done",
+        messageId,
+        text: "",
+        modelId,
+        cancelled: true,
+      });
+      this.activeRequest = undefined;
+      return;
+    }
+
     let fullText = "";
+    let terminalEventSent = false;
     try {
       for await (const event of agent.run(data.content, {
         signal: controller.signal,
       })) {
-        if (this.activeRequest?.messageId !== messageId) {
+        if (!isCurrentRequest()) {
           break;
         }
 
-        if (event.type === "delta") {
-          fullText += event.text;
-        }
-        if (event.type === "error") {
-          if (event.code === "aborted") {
+        switch (event.type) {
+          case "delta":
+            fullText += event.text;
+            this.postEvent({
+              type: "delta",
+              messageId,
+              text: event.text,
+            });
+            break;
+          case "tool_start":
+            this.postEvent({
+              type: "tool_start",
+              messageId,
+              toolName: event.toolName,
+              toolInput: event.toolInput,
+            });
+            break;
+          case "tool_end":
+            this.postEvent({
+              type: "tool_end",
+              messageId,
+              toolName: event.toolName,
+              toolResult: event.toolResult,
+            });
+            break;
+          case "done":
+            terminalEventSent = true;
             this.postEvent({
               type: "message_done",
               messageId,
-              text: fullText,
-              modelId,
-              cancelled: true,
+              text: event.text,
+              modelId: event.modelId,
+              cancelled: false,
             });
-          } else {
-            this.postEvent({
-              type: "message_error",
-              messageId,
-              message: event.message,
-            });
-          }
-          continue;
+            break;
+          case "error":
+            terminalEventSent = true;
+            if (event.code === "aborted") {
+              this.postEvent({
+                type: "message_done",
+                messageId,
+                text: fullText,
+                modelId,
+                cancelled: true,
+              });
+            } else {
+              this.postEvent({
+                type: "message_error",
+                messageId,
+                message: event.message,
+              });
+            }
+            break;
         }
-        this.postEvent({ ...event, messageId } as ChatEvent);
+
+        if (terminalEventSent) {
+          break;
+        }
+      }
+
+      // Agent 正常结束却没有 done，也必须补一个终态，避免前端永久 waiting。
+      if (isCurrentRequest() && !terminalEventSent) {
+        this.postEvent({
+          type: "message_done",
+          messageId,
+          text: fullText,
+          modelId,
+          cancelled: controller.signal.aborted,
+        });
+      }
+    } catch (error) {
+      if (isCurrentRequest()) {
+        if (controller.signal.aborted) {
+          this.postEvent({
+            type: "message_done",
+            messageId,
+            text: fullText,
+            modelId,
+            cancelled: true,
+          });
+        } else {
+          this.postEvent({
+            type: "message_error",
+            messageId,
+            message: error instanceof Error ? error.message : String(error),
+          });
+        }
       }
     } finally {
       if (this.activeRequest?.messageId === messageId) {

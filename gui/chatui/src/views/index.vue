@@ -12,19 +12,27 @@ import { onMounted, onUnmounted } from 'vue'
 import { useChatStore } from '@/stores/chat'
 import { useConfigStore } from '@/stores/config'
 import { ideResCommand } from '@/common/commandname'
+import { isChatEvent } from '@/common/chatEvent'
 import type { ChatEvent, ConfigPayload, ResponseCommandKey } from './types'
 
 const chatStore = useChatStore()
 const configStore = useConfigStore()
 
 const handleMessage = (event: MessageEvent) => {
-  const { command, data } = event.data ?? {}
+  const payload = event.data
+  if (!payload || typeof payload !== 'object') return
+
+  const { command, data } = payload
   switch (command as ResponseCommandKey) {
     case ideResCommand.CONFIG_RESPONSE:
-      configStore.setConfig(data as ConfigPayload)
+      if (data && typeof data === 'object') {
+        configStore.setConfig(data as ConfigPayload)
+      }
       break
     case ideResCommand.CHAT_EVENT:
-      chatStore.applyChatEvent(data as ChatEvent)
+      if (isChatEvent(data)) {
+        chatStore.applyChatEvent(data as ChatEvent)
+      }
       break
   }
 }
@@ -44,5 +52,6 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-height: 0;
 }
 </style>

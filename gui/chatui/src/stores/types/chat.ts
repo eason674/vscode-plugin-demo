@@ -15,6 +15,8 @@ export interface IChatMessage {
   model?: string
   status?: 'streaming' | 'done' | 'error'
   cancelled?: boolean
+  cancelRequested?: boolean
+  error?: string
   toolExecutions?: IToolExecution[]
 }
 

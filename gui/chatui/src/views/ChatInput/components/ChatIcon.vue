@@ -25,9 +25,8 @@ import { webviewReqCommand } from '@/common/commandname'
 const chatStore = useChatStore()
 
 const handleCancelRequest = () => {
-  console.log('用户要取消模型回答')
-  // 更新等待状态
-  chatStore.updateWaiting(false)
+  if (!chatStore.waiting.status) return
+  chatStore.requestCancel()
   sendMessage({
     command: webviewReqCommand.CANCEL_AGENT_REQUEST,
   })

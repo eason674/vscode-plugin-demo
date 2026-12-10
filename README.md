@@ -175,7 +175,7 @@ SESSION_MEMORY_LENGTH=10  # K轮会话记忆-短期窗口级记忆存于内存
 }
 ```
 
-验收命令：`npm run check-types && npm run lint && npm --prefix gui/chatui run build && npm run verify:e2e`
+验收命令：`npm run check-types && npm run lint && npm --prefix gui/chatui run type-check && npm run verify:webview && npm run verify:provider && npm --prefix gui/chatui run build && npm run verify:e2e`
 
 #### 配置MCP服务
 要添加新的MCP服务：
